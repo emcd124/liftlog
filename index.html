@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GymLog">
+  <title>GymLog 💪</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#f1f5f9;--bg2:#ffffff;--bg3:#f1f5f9;--accent:#2563eb;--accent2:#16a34a;--text:#0f172a;--text2:#64748b;--border:#e2e8f0;--danger:#dc2626}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100%;height:100dvh}
+    #app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:600px;margin:0 auto}
+    #main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px;padding-top:calc(64px + env(safe-area-inset-top,0px))}
+    #nav{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:600px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;padding-top:env(safe-area-inset-top,0px);z-index:100}
+    .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px 8px;background:none;border:none;color:var(--text2);font-size:10px;gap:3px;cursor:pointer;transition:color .2s;min-height:52px}
+    .nav-btn.active{color:var(--accent)}
+    .nav-btn svg{width:22px;height:22px;stroke-width:2}
+    .screen{display:none}.screen.active{display:block}
+    .page-header{padding:20px 20px 12px;position:sticky;top:0;background:var(--bg);z-index:50;margin-top:0}
+    .page-header h1{font-size:28px;font-weight:700}
+    .page-header p{color:var(--text2);font-size:14px;margin-top:2px}
+    .info-banner{background:rgba(37,99,235,.07);border:1px solid rgba(37,99,235,.2);border-radius:12px;margin:0 16px 12px;padding:12px 14px;font-size:13px;color:var(--accent);line-height:1.5}
+    .card{background:var(--bg2);border-radius:14px;padding:16px;margin:0 16px 12px;border:1px solid var(--border)}
+    .card-title{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);margin-bottom:10px;font-weight:600}
+    .stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 16px 12px}
+    .stat-card{background:var(--bg2);border-radius:12px;padding:14px 8px;text-align:center;border:1px solid var(--border)}
+    .stat-value{font-size:26px;font-weight:700;color:var(--accent)}
+    .stat-label{font-size:11px;color:var(--text2);margin-top:2px}
+    .suggestion-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(37,99,235,.07);border:1px solid rgba(37,99,235,.2);border-radius:24px;padding:9px 14px;margin:0 6px 8px 0;cursor:pointer;font-size:14px;color:var(--accent)}
+    .suggestion-pill-days{font-size:11px;opacity:.7}
+    .list-section-header{padding:16px 16px 8px;font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.7px}
+    .list-group{margin:0 16px 8px;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+    .exercise-item{display:flex;align-items:center;padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border);cursor:pointer;min-height:62px}
+    .exercise-item:active{background:var(--bg3)}
+    .exercise-item:first-child{border-radius:14px 14px 0 0}
+    .exercise-item:last-child{border-radius:0 0 14px 14px;border-bottom:none}
+    .exercise-item:only-child{border-radius:14px}
+    .exercise-item-info{flex:1;min-width:0}
+    .exercise-item-name{font-size:16px;font-weight:500}
+    .exercise-item-sub{font-size:12px;color:var(--text2);margin-top:2px}
+    .exercise-item-badge{background:var(--bg3);padding:4px 10px;border-radius:20px;font-size:12px;color:var(--text2);flex-shrink:0;margin-left:8px}
+    .exercise-item-badge.stale{background:rgba(37,99,235,.08);color:var(--accent)}
+    .machine-number{background:var(--accent);color:white;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;margin-right:12px;flex-shrink:0}
+    .machine-edit-btn{background:none;border:none;color:var(--text2);font-size:18px;padding:4px 8px;cursor:pointer;flex-shrink:0}
+    .abs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px;margin-bottom:16px}
+    .abs-card{background:var(--bg2);border-radius:14px;padding:14px;cursor:pointer;position:relative}
+    .abs-card.queued{border:2px solid var(--accent);background:rgba(37,99,235,.06)}
+    .queue-badge{position:absolute;top:8px;right:8px;background:var(--accent);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+    .circuit-progress-dots{display:flex;justify-content:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .circuit-dot{width:10px;height:10px;border-radius:50%;background:var(--border)}
+    .circuit-dot.done{background:var(--accent2)}.circuit-dot.current{background:var(--accent)}
+    .duration-picker{display:flex;gap:6px;flex-wrap:wrap}
+    .duration-btn{padding:7px 12px;border-radius:20px;border:1.5px solid var(--border);background:none;color:var(--text2);font-size:13px;cursor:pointer;font-weight:500}
+    .duration-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(37,99,235,.08)}
+    .abs-card:active{background:var(--bg3)}
+    .abs-card-emoji{font-size:34px;margin-bottom:8px}
+    .abs-card-name{font-size:14px;font-weight:600;line-height:1.3}
+    .abs-card-muscles{font-size:11px;color:var(--text2);margin-top:3px}
+    .abs-recency{font-size:10px;margin-top:7px;padding:3px 8px;border-radius:10px;display:inline-block;font-weight:500}
+    .abs-recency.fresh{background:rgba(34,197,94,.12);color:var(--accent2)}
+    .abs-recency.stale{background:rgba(245,158,11,.12);color:#b45309}
+    .abs-recency.never{background:rgba(239,68,68,.12);color:var(--danger)}
+    .btn{display:block;width:100%;padding:16px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
+    .btn:active{opacity:.75}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-secondary{background:var(--bg3);color:var(--text)}
+    .btn-danger{background:var(--danger);color:white}
+    .add-btn{display:flex;align-items:center;gap:10px;padding:14px 16px;background:none;border:1.5px dashed var(--border);border-radius:14px;color:var(--text2);font-size:15px;cursor:pointer;width:100%}
+    .input-group{margin-bottom:14px}
+    .input-label{font-size:13px;color:var(--text2);margin-bottom:6px;display:block}
+    .input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:16px}
+    .input:focus{outline:none;border-color:var(--accent)}
+    select.input{-webkit-appearance:none}
+    .set-row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+    .set-num{width:26px;font-size:13px;color:var(--text2);flex-shrink:0;text-align:center}
+    .set-col{display:flex;flex-direction:column;flex:1}
+    .set-col input{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 10px;color:var(--text);font-size:17px;text-align:center;width:100%}
+    .set-col input:focus{outline:none;border-color:var(--accent)}
+    .set-col .set-label{font-size:10px;color:var(--text2);text-align:center;margin-top:3px}
+    .set-delete{width:34px;height:34px;background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .prev-session{background:var(--bg3);border-radius:10px;padding:12px;margin-bottom:16px}
+    .prev-session-title{font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+    .prev-sets{display:flex;flex-wrap:wrap;gap:7px}
+    .prev-set-chip{background:var(--bg2);border-radius:8px;padding:6px 12px;font-size:13px}
+    .chart-container{position:relative;height:200px;margin-top:8px}
+    .type-toggle{display:flex;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:16px}
+    .type-toggle-btn{flex:1;padding:9px;border:none;border-radius:8px;background:none;color:var(--text2);font-size:14px;font-weight:500;cursor:pointer}
+    .type-toggle-btn.active{background:var(--bg2);color:var(--text);font-weight:600}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:flex;flex-direction:column;justify-content:flex-end}
+    .modal-overlay.hidden{display:none}
+    .modal-panel{background:var(--bg2);border-radius:22px 22px 0 0;max-height:93dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,16px))}
+    .modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 14px}
+    .modal-header{padding:0 20px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .modal-title{font-size:22px;font-weight:700}
+    .modal-subtitle{font-size:13px;color:var(--text2);margin-top:3px}
+    .modal-close{background:var(--bg3);border:none;color:var(--text2);width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .modal-body{padding:0 20px}
+    .form-tip{background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;color:#166534;line-height:1.55}
+    .form-tip-label{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px;color:var(--accent2)}
+    .settings-item{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--bg2);border-bottom:1px solid var(--border);gap:12px}
+    .settings-item:first-child{border-radius:14px 14px 0 0}
+    .settings-item:last-child{border-radius:0 0 14px 14px;border-bottom:none}
+    .settings-item-label{font-size:16px}
+    .settings-item-sub{font-size:12px;color:var(--text2);margin-top:2px}
+    .settings-btn{background:var(--bg3);border:none;color:var(--accent);padding:8px 16px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0}
+    .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:var(--accent);color:white;padding:10px 22px;border-radius:22px;font-size:14px;font-weight:600;z-index:400;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+    .toast.show{opacity:1}
+    .empty-state{text-align:center;padding:52px 24px;color:var(--text2)}
+    .empty-state-icon{font-size:52px;margin-bottom:12px}
+    .empty-state-text{font-size:15px;line-height:1.5}
+    .activity-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--bg3);border-radius:9px;margin-bottom:5px;font-size:14px}
+    .activity-row-right{font-size:12px;color:var(--text2)}
+    .activity-date-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 6px}
+    .activity-date-label:first-child{margin-top:0}
+    .backup-note{text-align:center;font-size:12px;color:var(--text2);padding:10px 16px}
+    .chevron{color:var(--border);flex-shrink:0;margin-left:4px}
+    .focus-btn{flex:1;min-width:calc(50% - 6px);padding:12px 8px;background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-weight:500;cursor:pointer;transition:border-color .15s,color .15s,background .15s;text-align:center}
+    .focus-btn:active{background:rgba(37,99,235,.07);border-color:var(--accent);color:var(--accent)}
+    .plan-item{display:flex;align-items:center;padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border);cursor:pointer;min-height:62px}
+    .plan-item:active{background:var(--bg3)}
+    .plan-item:first-child{border-radius:14px 14px 0 0}
+    .plan-item:last-child{border-radius:0 0 14px 14px;border-bottom:none}
+    .plan-item:only-child{border-radius:14px}
+    .plan-days-badge{padding:4px 10px;border-radius:20px;font-size:12px;flex-shrink:0;margin-left:8px;font-weight:500}
+    .plan-days-badge.overdue{background:rgba(245,158,11,.12);color:#b45309}
+    .plan-days-badge.never{background:rgba(220,38,38,.08);color:var(--danger)}
+    .plan-days-badge.ok{background:var(--bg3);color:var(--text2)}
+  </style>
+</head>
+<body>
+<div id="app">
+  <nav id="nav">
+    <button class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+    </button>
+    <button class="nav-btn" id="nav-machines" onclick="showScreen('machines')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>Machines
+    </button>
+    <button class="nav-btn" id="nav-freeweights" onclick="showScreen('freeweights')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11M6.5 17.5h11M3 10h3v4H3zM18 10h3v4h-3zM6 8v8M18 8v8"/></svg>Weights
+    </button>
+    <button class="nav-btn" id="nav-abs" onclick="showScreen('abs')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="3" ry="3"/><path d="M12 8v4M9 20l3-8 3 8M7 14h10"/></svg>Abs
+    </button>
+    <button class="nav-btn" id="nav-settings" onclick="showScreen('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings
+    </button>
+  </nav>
+  <div id="main">
+    <div id="screen-home" class="screen active">
+      <div class="page-header"><h1>Hey, Erin 👋</h1><p id="home-date"></p></div>
+      <div id="safari-banner" class="info-banner" style="display:none"></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-value" id="stat-week">0</div><div class="stat-label">This Week</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">Day Streak</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Days</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🗓 Plan a Session</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="focus-btn" onclick="openSessionPlan('upper')">💪 Upper Body</button>
+          <button class="focus-btn" onclick="openSessionPlan('lower')">🦵 Lower Body</button>
+          <button class="focus-btn" onclick="openSessionPlan('full')">🏋️ Full Body</button>
+          <button class="focus-btn" onclick="openSessionPlan('arms')">💪 Arms</button>
+          <button class="focus-btn" onclick="openSessionPlan('core')">🔥 Core</button>
+          <button class="focus-btn" onclick="openSessionPlan('random')">🎲 Random</button>
+        </div>
+      </div>
+      <div id="suggestions-section" class="card" style="display:none">
+        <div class="card-title">💡 Try Today</div><div id="suggestions-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📅 Recent Activity</div>
+        <div id="recent-activity"><div class="empty-state"><div class="empty-state-icon">🏋️</div><div class="empty-state-text">No sessions yet.<br>Go lift something!</div></div></div>
+      </div>
+    </div>
+    <div id="screen-machines" class="screen">
+      <div class="page-header"><h1>Machines</h1><p>Tap to log a session</p></div>
+      <div style="padding:0 16px 6px"><button class="add-btn" onclick="openAddMachine()"><span style="font-size:20px;line-height:1">＋</span> Add Machine</button></div>
+      <div style="padding:0 16px 12px;position:relative">
+        <span style="position:absolute;left:28px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;opacity:.5">🔍</span>
+        <input class="input" id="machine-search" type="search" placeholder="Name, # or body part…" oninput="renderMachines()" autocomplete="off" autocorrect="off" spellcheck="false" style="padding-left:38px">
+      </div>
+      <div id="machines-list"></div>
+    </div>
+    <div id="screen-freeweights" class="screen">
+      <div class="page-header"><h1>Free Weights</h1><p>Tap to log a session</p></div>
+      <div id="freeweights-list"></div>
+    </div>
+    <div id="screen-abs" class="screen">
+      <div class="page-header"><h1>Abs &amp; Core</h1><p id="abs-screen-sub">Tap to log or learn more</p></div>
+      <div id="abs-normal-bar" style="padding:0 16px 10px"><button class="add-btn" onclick="enterCircuitMode()"><span style="font-size:20px;line-height:1">⚡</span> Build a Circuit</button></div>
+      <div id="abs-circuit-bar" style="display:none;padding:0 16px 10px;gap:10px;align-items:center"><button class="btn btn-primary" id="start-circuit-btn" style="flex:1" onclick="startCircuit()">▶ Start Circuit (0)</button><button class="btn btn-secondary" onclick="cancelCircuitMode()" style="width:80px">Cancel</button></div>
+      <div id="abs-grid" class="abs-grid"></div>
+    </div>
+    <div id="screen-settings" class="screen">
+      <div class="page-header"><h1>Settings</h1></div>
+      <div class="list-section-header">Backup &amp; Restore</div>
+      <div class="list-group">
+        <div class="settings-item"><div><div class="settings-item-label">Export Data</div><div class="settings-item-sub">Download your full workout history as JSON</div></div><button class="settings-btn" onclick="exportData()">Export</button></div>
+        <div class="settings-item"><div><div class="settings-item-label">Import / Restore</div><div class="settings-item-sub">Restore from a previous backup file</div></div><button class="settings-btn" onclick="document.getElementById('import-input').click()">Import</button></div>
+      </div>
+      <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)">
+      <div class="backup-note" id="backup-note"></div>
+      <div class="list-section-header" style="margin-top:8px">How to Open on iPhone</div>
+      <div class="card" style="margin-top:0"><p style="font-size:14px;line-height:1.7;color:var(--text2)">
+        <strong style="color:var(--text);display:block;margin-bottom:4px">1. Save to Files</strong>
+        Gmail/Google Drive → share icon → <strong style="color:var(--text)">Save to Files</strong> → iCloud Drive or On My iPhone.
+        <br><br><strong style="color:var(--text);display:block;margin-bottom:4px">2. Open from Files in Safari</strong>
+        Open <strong style="color:var(--text)">Files app</strong> → tap GymLog.html → opens in Safari with full functionality.
+        <br><br><strong style="color:var(--text);display:block;margin-bottom:4px">3. Add to Home Screen</strong>
+        Safari → <strong style="color:var(--text)">Share</strong> → <strong style="color:var(--text)">"Add to Home Screen"</strong> → full-screen app.
+      </p></div>
+      <div class="list-section-header" style="margin-top:8px">Danger Zone</div>
+      <div class="list-group">
+        <div class="settings-item"><div><div class="settings-item-label" style="color:var(--danger)">Clear Session History</div><div class="settings-item-sub">Deletes sessions but keeps machines</div></div><button class="settings-btn" style="color:var(--danger)" onclick="resetData()">Reset</button></div>
+      </div>
+      <div style="text-align:center;padding:20px 16px 8px;font-size:12px;color:var(--text2)">GymLog — built just for Erin 💪</div>
+    </div>
+  </div>
+</div>
+<div id="modal-add-machine" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><div class="modal-title" id="add-machine-modal-title">Add Machine</div><div class="modal-subtitle">Name and number from the gym</div></div>
+      <button class="modal-close" onclick="closeModal('modal-add-machine')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-machine-id">
+      <div class="input-group"><label class="input-label">Machine Name</label><input class="input" id="add-machine-name" placeholder="e.g. Chest Press" type="text"></div>
+      <div class="input-group"><label class="input-label">Machine Number <span style="color:var(--text2)">(optional)</span></label><input class="input" id="add-machine-num" placeholder="e.g. 12" type="text" inputmode="numeric"></div>
+      <div class="input-group"><label class="input-label">Category</label>
+        <select class="input" id="add-machine-cat">
+          <option value="chest">Chest</option><option value="back">Back</option><option value="shoulders">Shoulders</option>
+          <option value="arms">Arms</option><option value="legs">Legs</option><option value="abs">Abs / Core</option>
+          <option value="cardio">Cardio</option><option value="other">Other</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="margin-bottom:10px" onclick="saveMachine()">Save Machine</button>
+      <button class="btn btn-danger" id="delete-machine-btn" style="margin-bottom:10px;display:none" onclick="deleteMachine()">Delete Machine</button>
+    </div>
+  </div>
+</div>
+<div id="modal-exercise" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><div class="modal-title" id="ex-title"></div><div class="modal-subtitle" id="ex-subtitle"></div></div>
+      <button class="modal-close" onclick="closeModal('modal-exercise')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div id="ex-form-tip" class="form-tip" style="display:none"><div class="form-tip-label">&#x1F4CB; Form Tips</div><div id="ex-form-tip-text"></div></div>
+      <div id="ex-prev" class="prev-session" style="display:none">
+        <div class="prev-session-title">Last Session &#8212; <span id="ex-prev-date"></span></div>
+        <div class="prev-sets" id="ex-prev-sets"></div>
+      </div>
+      <div class="card-title" style="margin-bottom:10px">Log Sets</div>
+      <div id="ex-sets-container"></div>
+      <button class="btn btn-secondary" style="margin-bottom:16px" onclick="addExSet()">+ Add Set</button>
+      <div id="ex-chart-section" style="display:none">
+        <div class="card-title" style="margin-bottom:6px">Max Weight Over Time</div>
+        <div class="chart-container"><canvas id="ex-chart"></canvas></div>
+        <div style="height:16px"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-bottom:8px" onclick="saveExSession()">Save Session &#x1F4AA;</button>
+    </div>
+  </div>
+</div>
+<div id="modal-abs" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><div class="modal-title" id="abs-title"></div><div class="modal-subtitle" id="abs-subtitle"></div></div>
+      <button class="modal-close" onclick="closeModal('modal-abs')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align:center;font-size:64px;margin-bottom:14px" id="abs-emoji"></div>
+      <div class="form-tip"><div class="form-tip-label">&#x1F4CB; How to Do It</div><div id="abs-desc"></div></div>
+      <div class="form-tip"><div class="form-tip-label">&#x1F4A1; Key Tips</div><div id="abs-tips"></div></div>
+      <div id="abs-prev" class="prev-session" style="display:none">
+        <div class="prev-session-title">Last Session &#8212; <span id="abs-prev-date"></span></div>
+        <div class="prev-sets" id="abs-prev-sets"></div>
+      </div>
+      <div class="type-toggle">
+        <button class="type-toggle-btn active" id="abs-toggle-reps" onclick="setAbsType('reps')">Reps</button>
+        <button class="type-toggle-btn" id="abs-toggle-time" onclick="setAbsType('time')">Time (seconds)</button>
+      </div>
+      <div class="card-title" style="margin-bottom:10px">Log Sets</div>
+      <div id="abs-sets-container"></div>
+      <button class="btn btn-secondary" style="margin-bottom:16px" onclick="addAbsSet()">+ Add Set</button>
+      <button class="btn btn-primary" style="margin-bottom:8px" onclick="saveAbsSession()">Save Session &#x1F4AA;</button>
+    </div>
+  </div>
+</div>
+<div id="modal-session-plan" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><div class="modal-title" id="plan-title"></div><div class="modal-subtitle" id="plan-subtitle"></div></div>
+      <button class="modal-close" onclick="closeModal('modal-session-plan')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div id="plan-list"></div>
+      <div id="plan-abs-note" style="display:none;text-align:center;padding:14px 0 4px;font-size:13px;color:var(--text2)">Tap <strong style="color:var(--text)">Abs</strong> tab for a bodyweight core circuit ⚡</div>
+    </div>
+  </div>
+</div>
+<div id="modal-circuit" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><div class="modal-title" id="circuit-ex-name"></div><div class="modal-subtitle" id="circuit-ex-progress"></div></div>
+      <button class="modal-close" onclick="closeCircuit()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div id="circuit-dots" class="circuit-progress-dots"></div>
+      <div style="text-align:center;font-size:52px;margin-bottom:6px" id="circuit-emoji"></div>
+      <div style="text-align:center;font-size:12px;color:var(--text2);margin-bottom:12px" id="circuit-muscles"></div>
+      <div class="type-toggle">
+        <button class="type-toggle-btn" id="circuit-toggle-reps" onclick="setCircuitType('reps')">Reps</button>
+        <button class="type-toggle-btn" id="circuit-toggle-time" onclick="setCircuitType('time')">Timer</button>
+      </div>
+      <div id="circuit-reps-section">
+        <div class="card-title" style="margin-bottom:10px">Log Sets</div>
+        <div id="circuit-sets-container"></div>
+        <button class="btn btn-secondary" style="margin-bottom:16px" onclick="addCircuitSet()">+ Add Set</button>
+      </div>
+      <div id="circuit-timer-section" style="display:none">
+        <div style="display:flex;gap:14px;margin-bottom:12px">
+          <div style="flex:1"><div class="card-title" style="margin-bottom:7px">Work</div><div class="duration-picker" id="work-duration-picker"></div></div>
+          <div style="flex:1"><div class="card-title" style="margin-bottom:7px">Rest</div><div class="duration-picker" id="rest-duration-picker"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);padding:10px 14px;border-radius:10px;margin-bottom:12px">
+          <span style="font-size:13px;color:var(--text2)">Rounds</span>
+          <div style="display:flex;align-items:center;gap:14px">
+            <button onclick="adjustRounds(-1)" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">−</button>
+            <span id="rounds-display" style="font-size:22px;font-weight:700;min-width:24px;text-align:center">3</span>
+            <button onclick="adjustRounds(1)" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">+</button>
+          </div>
+        </div>
+        <div style="text-align:center;padding:18px 0 14px;background:var(--bg3);border-radius:14px;margin-bottom:12px">
+          <div id="timer-phase" style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:var(--text2);margin-bottom:4px">READY</div>
+          <div id="timer-count" style="font-size:72px;font-weight:700;line-height:1;margin-bottom:4px">--</div>
+          <div id="timer-sublabel" style="font-size:12px;color:var(--text2)">Press Start</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:12px">
+          <button class="btn btn-primary" id="timer-start-btn" onclick="toggleTimer()" style="flex:2">Start</button>
+          <button class="btn btn-secondary" onclick="skipTimerPhase()" style="flex:1">Skip ▶</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;padding-top:4px">
+        <button class="btn btn-secondary" onclick="skipCircuitExercise()" style="flex:1">Skip</button>
+        <button class="btn btn-primary" id="circuit-next-btn" onclick="nextCircuitExercise()" style="flex:2">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const PRESET_MACHINES=[
+  {id:'pm41',name:'Back Extension',number:'41',category:'back'},
+  {id:'pm42',name:'Abs Machine',number:'42',category:'abs'},
+  {id:'pm43',name:'Multi Hip',number:'43',category:'legs'},
+  {id:'pm44',name:'Seated Leg Press',number:'44',category:'legs'},
+  {id:'pm45',name:'Seated Leg Curl',number:'45',category:'legs'},
+  {id:'pm46',name:'Rotary Calf',number:'46',category:'legs'},
+  {id:'pm47',name:'Hip Abduction',number:'47',category:'legs'},
+  {id:'pm48',name:'Hip Adduction',number:'48',category:'legs'},
+  {id:'pm49',name:'Arm Extension',number:'49',category:'arms'},
+  {id:'pm51',name:'Shoulder Press',number:'51',category:'shoulders'},
+  {id:'pm52',name:'Lateral Raise',number:'52',category:'shoulders'},
+  {id:'pm53',name:'Dual Axis Chest Press',number:'53',category:'chest'},
+  {id:'pm54',name:'Chest Press',number:'54',category:'chest'},
+  {id:'pm55',name:'Fly / Rear Delt',number:'55',category:'chest'},
+  {id:'pm56',name:'Bicycle',number:'56',category:'cardio'},
+  {id:'pm57',name:'Rolling (57)',number:'57',category:'other'},
+  {id:'pm59',name:'Leg Extension',number:'59',category:'legs'},
+  {id:'pm60',name:'Leg Curl',number:'60',category:'legs'},
+  {id:'pm61',name:'Seated Leg (61)',number:'61',category:'legs'},
+  {id:'pm62',name:'Seated Leg (62)',number:'62',category:'legs'},
+  {id:'pm63',name:'Tricep Pushdown',number:'63',category:'arms'},
+  {id:'pm64',name:'Cable Column',number:'64',category:'other'},
+  {id:'pm65',name:'Lat Pulldown',number:'65',category:'back'},
+];
+const FREE_WEIGHTS=[
+  {id:'hammer_curl',name:'Hammer Curl',category:'arms',formTip:'Hold dumbbells with palms facing each other (neutral grip). Keep elbows tucked close to your sides and curl both arms together. No swinging. Hits the brachialis and brachioradialis for thick arm development.'},
+  {id:'bicep_curl',name:'Bicep Curl',category:'arms',formTip:'Palms face up. Pin elbows at your sides. Lower slowly (2-3 sec). Full range of motion: all the way down, squeeze hard at the top.'},
+  {id:'concentration_curl',name:'Concentration Curl',category:'arms',formTip:'Sit on a bench, brace upper arm against inner thigh. Curl slowly with no momentum. Great for the bicep peak.'},
+  {id:'incline_curl',name:'Incline Dumbbell Curl',category:'arms',formTip:'Sit on incline bench (~45 deg), arms hanging straight down behind body. Stretches the long head of the bicep at the bottom. Excellent for peak development.'},
+  {id:'tricep_overhead_ext',name:'Tricep Overhead Extension',category:'arms',formTip:'Hold one dumbbell with both hands overhead. Lower behind head bending only at elbows - keep elbows pointed forward. Targets the long head of the tricep. Squeeze at top.'},
+  {id:'tricep_kickback',name:'Tricep Kickback',category:'arms',formTip:'Hinge forward 45 deg, upper arm parallel to floor. Extend forearm straight back until fully extended - squeeze hard. Only forearm moves.'},
+  {id:'skull_crusher',name:'Skull Crusher',category:'arms',formTip:'Lie on bench, dumbbells over chest. Lower toward temples bending at elbows only - upper arms stay vertical. Press back without flaring elbows.'},
+  {id:'shoulder_press',name:'Dumbbell Shoulder Press',category:'shoulders',formTip:'Press directly overhead to nearly full extension, lower to ear level. Keep core braced. Seated = more stable; standing = more core work.'},
+  {id:'lateral_raise',name:'Lateral Raise',category:'shoulders',formTip:'Go lighter than you think. Raise to shoulder height only. Lead with elbows - imagine pouring water from a pitcher. Pause at top, lower slowly.'},
+  {id:'front_raise',name:'Front Raise',category:'shoulders',formTip:'Lift to shoulder height, slight elbow bend, palms down. No swinging. Targets the anterior deltoid. Can alternate arms.'},
+  {id:'arnold_press',name:'Arnold Press',category:'shoulders',formTip:'Start with palms facing you, rotate outward as you press overhead. Reverse on the way down. Hits all three deltoid heads.'},
+  {id:'rear_delt_fly',name:'Rear Delt Fly',category:'shoulders',formTip:'Hinge at hips until torso is near-parallel. Raise arms out to sides in wide arc, squeeze shoulder blades at top. Use very light weight.'},
+  {id:'db_bench_press',name:'Dumbbell Bench Press',category:'chest',formTip:'Lower dumbbells to chest level, elbows at 45-75 deg (avoid 90 deg flare). Press up and slightly inward. Retract shoulder blades into bench throughout.'},
+  {id:'db_fly',name:'Dumbbell Fly',category:'chest',formTip:'Wide sweeping arc - imagine hugging a barrel. Keep a fixed slight elbow bend. Lower until deep chest stretch, then squeeze together at top. Moderate weight only.'},
+  {id:'incline_db_press',name:'Incline Dumbbell Press',category:'chest',formTip:'Set bench to 30-45 deg. Targets the upper chest. Same elbow position as flat press. Do not go above 45 deg.'},
+  {id:'db_row',name:'Dumbbell Row',category:'back',formTip:'One knee and hand on bench. Pull dumbbell up toward your hip - think "put it in your back pocket." Squeeze the lat at top. Keep torso still.'},
+  {id:'bent_over_row',name:'Bent Over Row',category:'back',formTip:'Hinge at hips to 45-60 deg, flat back. Pull dumbbells to lower chest/upper abdomen. Lead with elbows, not hands.'},
+  {id:'chest_supported_row',name:'Chest-Supported Row',category:'back',formTip:'Lie chest-down on incline bench. Pull dumbbells up toward hips, squeezing shoulder blades. Lower back is eliminated - great for isolation.'},
+  {id:'goblet_squat',name:'Goblet Squat',category:'legs',formTip:'Hold one dumbbell vertically at chest height. Push knees out as you squat. Aim for thighs parallel or below. Keep chest tall.'},
+  {id:'rdl',name:'Romanian Deadlift (RDL)',category:'legs',formTip:'Hinge at hips with soft knee bend, lower until deep hamstring stretch. Flat back at all times. Drive hips forward to return.'},
+  {id:'db_lunge',name:'Dumbbell Lunge',category:'legs',formTip:'Step forward, lower back knee toward floor. Front knee stays over ankle. Push through front heel to return. Keep torso upright.'},
+  {id:'sumo_squat',name:'Sumo Squat',category:'legs',formTip:'Wide stance, toes out 45 deg. Hold one heavy dumbbell vertically. Squat until thighs parallel. Hits inner thighs and glutes more than standard squat.'},
+  {id:'hip_thrust',name:'Hip Thrust',category:'legs',formTip:'Rest upper back on bench edge, dumbbell across hips. Drive hips up until straight line from knees to shoulders. Squeeze glutes hard at top. Lower slowly.'},
+  {id:'calf_raise',name:'Calf Raise',category:'legs',formTip:'Stand on step edge, heels hanging off. Lower heels for full stretch, then rise onto toes and squeeze at top. Pause at both ends.'},
+];
+const ABS_EXERCISES=[
+  {id:'plank',name:'Plank',emoji:'🫱',defaultType:'time',muscles:'Transverse abdominis, rectus abdominis, obliques, glutes',desc:'On your forearms and toes. Body forms a straight line from head to heels. Hold.',tips:'Lower back must not sag or pike. Squeeze your glutes, brace your abs, and breathe steadily.'},
+  {id:'side_plank',name:'Side Plank',emoji:'↔️',defaultType:'time',muscles:'Obliques, quadratus lumborum, hip abductors',desc:'On one forearm, feet stacked. Lift hips until body is a straight diagonal line. Hold. Switch sides.',tips:'Keep hips stacked. Train both sides equally.'},
+  {id:'hollow_body',name:'Hollow Body Hold',emoji:'🍌',defaultType:'time',muscles:'Transverse abdominis, rectus abdominis, hip flexors',desc:'Lie on back. Press lower back firmly to floor. Raise shoulders and straight legs slightly off the ground, arms overhead. Hold.',tips:'Lower back MUST stay pressed to the floor. Harder than a plank for most. Bend knees to make it easier.'},
+  {id:'dead_bug',name:'Dead Bug',emoji:'🐛',defaultType:'reps',muscles:'Transverse abdominis, rectus abdominis, hip flexors',desc:'Lie on back, arms to ceiling, knees at 90 deg over hips. Slowly lower opposite arm and leg toward floor. Return and switch.',tips:'Spine completely neutral and lower back pressed to floor throughout. Move slowly. Excellent for deep core stability.'},
+  {id:'bicycle_crunch',name:'Bicycle Crunch',emoji:'🚲',defaultType:'reps',muscles:'Rectus abdominis, obliques',desc:'Hands loosely behind head, knees at 90 deg. Bring right elbow toward left knee while extending right leg. Alternate.',tips:'Slow down. Rotate your ribcage toward the knee, not just your elbow. Do not pull on your neck.'},
+  {id:'russian_twist',name:'Russian Twist',emoji:'🔄',defaultType:'reps',muscles:'Obliques, transverse abdominis',desc:'Sit with knees bent, lean back to 45 deg. Hold a dumbbell. Rotate torso left and right.',tips:'Rotation comes from your torso. Keep chest up, back straight. Add weight for challenge.'},
+  {id:'leg_raise',name:'Leg Raise',emoji:'🦵',defaultType:'reps',muscles:'Lower rectus abdominis, hip flexors',desc:'Lie flat, legs straight, hands under lower back. Raise legs to 90 deg then lower slowly before touching ground.',tips:'Press lower back to floor the entire time. Lower slowly (3-4 sec). If back arches, you have gone too far.'},
+  {id:'mountain_climbers',name:'Mountain Climbers',emoji:'🏔️',defaultType:'reps',muscles:'Rectus abdominis, obliques, hip flexors, shoulders',desc:'High plank. Drive one knee toward chest, then quickly switch. Keep hips level.',tips:'Hips stay LOW. Slower = more core work; faster = more cardio. Shoulders stay over wrists.'},
+  {id:'v_up',name:'V-Up',emoji:'✌️',defaultType:'reps',muscles:'Rectus abdominis (upper and lower), hip flexors',desc:'Lie flat, arms overhead, legs straight. Simultaneously raise legs and torso, reaching hands toward feet. Lower with control.',tips:'Advanced. The controlled descent is where abs work hardest. Brace core before the movement begins.'},
+  {id:'flutter_kicks',name:'Flutter Kicks',emoji:'🏊',defaultType:'time',muscles:'Lower rectus abdominis, hip flexors',desc:'Lie on back, hands under glutes. Raise legs to 6 inches. Alternate kicking up and down in small rapid motions.',tips:'Tuck pelvis and press lower back to floor. Smaller kicks = more tension.'},
+  {id:'seated_knee_tuck',name:'Seated Knee Tuck',emoji:'🤸',defaultType:'reps',muscles:'Rectus abdominis (lower), hip flexors',desc:'Sit on edge of bench, lean back slightly. Extend legs straight out, then pull knees toward chest.',tips:'More reclined = harder. Pause at full extension. Keep chest up.'},
+  {id:'pallof_press',name:'Pallof Press',emoji:'🎯',defaultType:'reps',muscles:'Obliques, transverse abdominis, glutes',desc:'Resistance band at chest height. Stand sideways. Press straight out, hold 2 sec, return. Switch sides.',tips:'Anti-rotation exercise - resist twisting. Keep hips square.'},
+  {id:'cross_body_crunch',name:'Cross-Body Crunch',emoji:'✖️',defaultType:'reps',muscles:'Obliques, rectus abdominis',desc:'Knees bent, hands loosely behind head. Crunch right shoulder toward left knee while extending right leg. Alternate.',tips:'Go slow. Rotation must come from your ribcage. Think: draw ribs toward the opposite hip bone.'},
+  {id:'ab_wheel',name:'Ab Wheel Rollout',emoji:'⚙️',defaultType:'reps',muscles:'Rectus abdominis, obliques, lats, shoulders',desc:'Kneel, grip ab wheel. Roll forward slowly as far as you can maintain neutral spine, then pull back.',tips:'Advanced. A sagging lower back = stop. The return phase is where abs work hardest.'},
+];
+const CAT_LABELS={chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',legs:'Legs',abs:'Abs / Core',cardio:'Cardio',other:'Other'};
+const CAT_ORDER=['chest','back','shoulders','arms','legs','abs','cardio','other'];
+let currentExercise=null,currentExSets=[],currentAbsExercise=null,currentAbsSets=[],currentAbsType='reps',exChartInstance=null;
+let circuitMode=false,absQueue=[],circuitIndex=0,circuitResults=[],circuitType='reps',circuitSets=[];
+let timerWorkSec=45,timerRestSec=15,timerRounds=3,timerState='idle',timerRemaining=0,timerRound=0,timerCompletedRounds=0,timerPaused=false,timerInterval=null;
+const WORK_DURATIONS=[20,30,45,60],REST_DURATIONS=[10,15,20,30];
+function getData(){try{return JSON.parse(localStorage.getItem('gymlog')||'null')||{machines:[],sessions:[]}}catch(e){return{machines:[],sessions:[]}}}
+function setData(d){localStorage.setItem('gymlog',JSON.stringify(d))}
+function dateStr(d){return d.toISOString().slice(0,10)}
+const TODAY=dateStr(new Date());
+function daysSince(ds){return Math.floor((new Date()-new Date(ds+'T12:00:00'))/86400000)}
+function fmtDate(ds){const d=daysSince(ds);if(d===0)return'Today';if(d===1)return'Yesterday';if(d<7)return new Date(ds+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'});return new Date(ds+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function getLastSession(id,type,data){return data.sessions.filter(s=>s.exerciseId===id&&s.exerciseType===type).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+function getExName(id,type,data){if(type==='freeweight')return FREE_WEIGHTS.find(e=>e.id===id)?.name||id;if(type==='abs')return ABS_EXERCISES.find(e=>e.id===id)?.name||id;if(type==='machine')return data.machines.find(e=>e.id===id)?.name||id;return id}
+// ── Session Planner ─────────────────────────────────────────────────
+const PLAN_FOCUS={
+  upper:{label:'Upper Body',emoji:'💪',cats:['chest','back','shoulders','arms']},
+  lower:{label:'Lower Body',emoji:'🦵',cats:['legs']},
+  full:{label:'Full Body',emoji:'🏋️',cats:['chest','back','shoulders','arms','legs']},
+  arms:{label:'Arms',emoji:'💪',cats:['arms']},
+  core:{label:'Core & Abs',emoji:'🔥',cats:['abs']},
+  random:{label:'Random Mix',emoji:'🎲',cats:CAT_ORDER}
+};
+function openSessionPlan(focus){
+  const f=PLAN_FOCUS[focus];if(!f)return;
+  const data=getData();
+  // Build last-done map for machines
+  const lastDone={};
+  data.sessions.filter(s=>s.exerciseType==='machine').forEach(s=>{if(!lastDone[s.exerciseId]||s.date>lastDone[s.exerciseId])lastDone[s.exerciseId]=s.date});
+  let machines=data.machines.filter(m=>f.cats.includes(m.category||'other'));
+  if(focus==='random'){
+    machines=[...machines].sort(()=>Math.random()-.5).slice(0,8);
+  } else {
+    machines=[...machines].sort((a,b)=>{const da=lastDone[a.id]||'0';const db=lastDone[b.id]||'0';return da.localeCompare(db)});
+  }
+  document.getElementById('plan-title').textContent=f.emoji+' '+f.label;
+  const count=machines.length;
+  document.getElementById('plan-subtitle').textContent=focus==='random'?count+' machines, shuffled':count+' machine'+(count===1?'':' s')+', sorted by most overdue';
+  const list=document.getElementById('plan-list');list.innerHTML='';
+  const absNote=document.getElementById('plan-abs-note');absNote.style.display=focus==='core'?'block':'none';
+  if(!machines.length){
+    list.innerHTML='<div class="empty-state"><div class="empty-state-icon">'+f.emoji+'</div><div class="empty-state-text">No machines in this category yet.</div></div>';
+    document.getElementById('modal-session-plan').classList.remove('hidden');return;
+  }
+  const g=document.createElement('div');g.className='list-group';g.style.margin='0 0 8px';
+  machines.forEach(m=>{
+    const last=lastDone[m.id];const days=last?daysSince(last):null;
+    const badge=days===null?'Never':days===0?'Today':days+'d ago';
+    const badgeCls=days===null?'never':days>=7?'overdue':'ok';
+    const el=document.createElement('div');el.className='plan-item';
+    el.innerHTML=`${m.number?`<div class="machine-number">#${m.number}</div>`:''}<div class="exercise-item-info"><div class="exercise-item-name">${m.name}</div><div class="exercise-item-sub">${CAT_LABELS[m.category||'other']||''}</div></div><span class="plan-days-badge ${badgeCls}">${badge}</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>`;
+    el.onclick=()=>{closeModal('modal-session-plan');openExercise('machine',m.id)};
+    g.appendChild(el);
+  });
+  list.appendChild(g);
+  document.getElementById('modal-session-plan').classList.remove('hidden');
+}
+// ── Circuit queue mode ──────────────────────────────────────────────
+function enterCircuitMode(){circuitMode=true;absQueue=[];document.getElementById('abs-normal-bar').style.display='none';const cb=document.getElementById('abs-circuit-bar');cb.style.display='flex';document.getElementById('abs-screen-sub').textContent='Tap exercises to add to circuit';updateCircuitBar();renderAbs()}
+function cancelCircuitMode(){circuitMode=false;absQueue=[];document.getElementById('abs-normal-bar').style.display='block';document.getElementById('abs-circuit-bar').style.display='none';document.getElementById('abs-screen-sub').textContent='Tap to log or learn more';renderAbs()}
+function updateCircuitBar(){document.getElementById('start-circuit-btn').textContent='▶ Start Circuit ('+absQueue.length+')'}
+function toggleAbsQueueItem(id){const i=absQueue.indexOf(id);if(i===-1)absQueue.push(id);else absQueue.splice(i,1);updateCircuitBar();renderAbs()}
+function startCircuit(){if(!absQueue.length){showToast('Select at least one exercise!');return}circuitIndex=0;circuitResults=[];document.getElementById('modal-circuit').classList.remove('hidden');openCircuitExercise()}
+function openCircuitExercise(){stopTimer();const id=absQueue[circuitIndex];const e=ABS_EXERCISES.find(x=>x.id===id);if(!e)return;circuitSets=[];circuitType=e.defaultType||'reps';document.getElementById('circuit-ex-name').textContent=e.name;document.getElementById('circuit-ex-progress').textContent='Exercise '+(circuitIndex+1)+' of '+absQueue.length;document.getElementById('circuit-emoji').textContent=e.emoji;document.getElementById('circuit-muscles').textContent=e.muscles;renderCircuitDots();setCircuitType(circuitType);document.getElementById('circuit-next-btn').textContent=circuitIndex===absQueue.length-1?'Done ✓':'Next →'}
+function renderCircuitDots(){const c=document.getElementById('circuit-dots');c.innerHTML='';absQueue.forEach((_,i)=>{const d=document.createElement('div');d.className='circuit-dot'+(i<circuitIndex?' done':i===circuitIndex?' current':'');c.appendChild(d)})}
+function setCircuitType(type){circuitType=type;document.getElementById('circuit-toggle-reps').classList.toggle('active',type==='reps');document.getElementById('circuit-toggle-time').classList.toggle('active',type==='time');document.getElementById('circuit-reps-section').style.display=type==='reps'?'block':'none';document.getElementById('circuit-timer-section').style.display=type==='time'?'block':'none';if(type==='reps')renderCircuitSets();else{renderDurationPickers();resetTimerDisplay()}}
+function renderCircuitSets(){const c=document.getElementById('circuit-sets-container');c.innerHTML='';circuitSets.forEach((set,i)=>{const row=document.createElement('div');row.className='set-row';row.innerHTML=`<span class="set-num">${i+1}</span><div class="set-col"><input type="number" inputmode="numeric" placeholder="reps" value="${set.reps||''}" oninput="circuitSets[${i}].reps=Number(this.value)"><div class="set-label">reps</div></div><button class="set-delete" onclick="circuitSets.splice(${i},1);renderCircuitSets()">&#8722;</button>`;c.appendChild(row)})}
+function addCircuitSet(){circuitSets.push({});renderCircuitSets()}
+function nextCircuitExercise(){stopTimer();const id=absQueue[circuitIndex];let sets=[];if(circuitType==='reps'){sets=circuitSets.filter(s=>s.reps>0)}else{for(let i=0;i<timerCompletedRounds;i++)sets.push({time:timerWorkSec})}if(sets.length>0)circuitResults.push({exerciseId:id,sets});circuitIndex++;if(circuitIndex>=absQueue.length)saveCircuitResults();else openCircuitExercise()}
+function skipCircuitExercise(){stopTimer();circuitIndex++;if(circuitIndex>=absQueue.length)saveCircuitResults();else openCircuitExercise()}
+function saveCircuitResults(){if(circuitResults.length>0){const data=getData();let t=Date.now();circuitResults.forEach(r=>{data.sessions.push({id:'s'+(t++),exerciseId:r.exerciseId,exerciseType:'abs',date:TODAY,sets:r.sets})});setData(data);showToast(circuitResults.length+' exercises logged! 💪')}else{showToast('Circuit complete!')}closeCircuit()}
+function closeCircuit(){stopTimer();document.getElementById('modal-circuit').classList.add('hidden');cancelCircuitMode();renderHome()}
+// ── Timer ───────────────────────────────────────────────────────────
+function renderDurationPickers(){const wp=document.getElementById('work-duration-picker');const rp=document.getElementById('rest-duration-picker');wp.innerHTML='';rp.innerHTML='';WORK_DURATIONS.forEach(s=>{const b=document.createElement('button');b.className='duration-btn'+(timerWorkSec===s?' active':'');b.textContent=s+'s';b.onclick=()=>{timerWorkSec=s;renderDurationPickers();if(timerState==='idle')resetTimerDisplay()};wp.appendChild(b)});REST_DURATIONS.forEach(s=>{const b=document.createElement('button');b.className='duration-btn'+(timerRestSec===s?' active':'');b.textContent=s+'s';b.onclick=()=>{timerRestSec=s;renderDurationPickers()};rp.appendChild(b)})}
+function adjustRounds(d){timerRounds=Math.max(1,Math.min(10,timerRounds+d));document.getElementById('rounds-display').textContent=timerRounds}
+function resetTimerDisplay(){timerState='idle';timerPaused=false;timerRound=0;timerCompletedRounds=0;timerRemaining=timerWorkSec;document.getElementById('timer-phase').textContent='READY';document.getElementById('timer-phase').style.color='var(--text2)';document.getElementById('timer-count').textContent=timerWorkSec+'s';document.getElementById('timer-count').style.color='var(--text)';document.getElementById('timer-sublabel').textContent='Press Start';document.getElementById('timer-start-btn').textContent='Start'}
+function toggleTimer(){if(timerState==='idle'||timerState==='done'){timerRound=0;timerCompletedRounds=0;startTimerWork()}else if(!timerPaused){timerPaused=true;clearInterval(timerInterval);timerInterval=null;document.getElementById('timer-start-btn').textContent='Resume'}else{timerPaused=false;document.getElementById('timer-start-btn').textContent='Pause';timerInterval=setInterval(runTimerTick,1000)}}
+function startTimerWork(){timerRound++;timerRemaining=timerWorkSec;timerState='work';timerPaused=false;const ph=document.getElementById('timer-phase');ph.textContent='WORK';ph.style.color='var(--accent)';document.getElementById('timer-count').style.color='var(--accent)';document.getElementById('timer-sublabel').textContent='Round '+timerRound+' of '+timerRounds;document.getElementById('timer-start-btn').textContent='Pause';updateTimerDisplay();timerInterval=setInterval(runTimerTick,1000)}
+function startTimerRest(){timerRemaining=timerRestSec;timerState='rest';timerPaused=false;const ph=document.getElementById('timer-phase');ph.textContent='REST';ph.style.color='var(--accent2)';document.getElementById('timer-count').style.color='var(--accent2)';document.getElementById('timer-sublabel').textContent='Round '+timerRound+' of '+timerRounds;document.getElementById('timer-start-btn').textContent='Pause';updateTimerDisplay();timerInterval=setInterval(runTimerTick,1000)}
+function runTimerTick(){timerRemaining--;updateTimerDisplay();if(timerRemaining<=0){clearInterval(timerInterval);timerInterval=null;if(navigator.vibrate)navigator.vibrate([200,100,200]);if(timerState==='work'){timerCompletedRounds++;if(timerRound<timerRounds)startTimerRest();else timerDone()}else if(timerState==='rest')startTimerWork()}}
+function updateTimerDisplay(){document.getElementById('timer-count').textContent=timerRemaining+'s'}
+function skipTimerPhase(){clearInterval(timerInterval);timerInterval=null;timerPaused=false;if(timerState==='idle'||timerState==='done'){timerRound=0;timerCompletedRounds=0;startTimerWork();return}if(timerState==='work'){timerCompletedRounds++;if(timerRound<timerRounds)startTimerRest();else timerDone()}else startTimerWork()}
+function timerDone(){timerState='done';document.getElementById('timer-phase').textContent='DONE! 🎉';document.getElementById('timer-phase').style.color='var(--accent2)';document.getElementById('timer-count').textContent='✓';document.getElementById('timer-count').style.color='var(--accent2)';document.getElementById('timer-sublabel').textContent=timerRounds+' rounds complete';document.getElementById('timer-start-btn').textContent='Restart'}
+function stopTimer(){clearInterval(timerInterval);timerInterval=null;timerState='idle';timerPaused=false;timerRound=0;timerCompletedRounds=0}
+function initPresets(){const data=getData();if(data.machines.length===0){data.machines=PRESET_MACHINES.map(m=>({...m}));setData(data)}}
+function checkSafariBanner(){const b=document.getElementById('safari-banner');if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone){b.style.display='block';b.innerHTML='<strong>📱 For best experience:</strong> Open from the <strong>Files app</strong> in Safari, then Share → "Add to Home Screen" for full-screen app mode.'}}
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('screen-'+name).classList.add('active');document.getElementById('nav-'+name).classList.add('active');if(name==='home')renderHome();else if(name==='machines')renderMachines();else if(name==='freeweights')renderFreeWeights();else if(name==='abs')renderAbs();else if(name==='settings')renderSettings()}
+function renderHome(){
+  const data=getData();const now=new Date();
+  document.getElementById('home-date').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const weekAgo=dateStr(new Date(now-7*86400000));const sessionDays=new Set(data.sessions.map(s=>s.date));
+  document.getElementById('stat-week').textContent=[...sessionDays].filter(d=>d>=weekAgo).length;
+  document.getElementById('stat-total').textContent=sessionDays.size;
+  let streak=0;const check=new Date(now);while(sessionDays.has(dateStr(check))){streak++;check.setDate(check.getDate()-1)}
+  document.getElementById('stat-streak').textContent=streak;
+  const lastDone={};for(const s of data.sessions){if(!lastDone[s.exerciseId]||s.date>lastDone[s.exerciseId])lastDone[s.exerciseId]=s.date}
+  const sevenAgo=dateStr(new Date(now-7*86400000));
+  const allEx=[...FREE_WEIGHTS.map(e=>({...e,type:'freeweight'})),...ABS_EXERCISES.map(e=>({...e,type:'abs'})),...data.machines.map(e=>({...e,type:'machine'}))];
+  const suggestions=allEx.filter(e=>!lastDone[e.id]||lastDone[e.id]<sevenAgo).sort((a,b)=>(lastDone[a.id]||'0')<(lastDone[b.id]||'0')?-1:1).slice(0,6);
+  const sug=document.getElementById('suggestions-section');
+  if(suggestions.length){sug.style.display='block';const sl=document.getElementById('suggestions-list');sl.innerHTML='';suggestions.forEach(s=>{const days=lastDone[s.id]?daysSince(lastDone[s.id]):null;const pill=document.createElement('button');pill.className='suggestion-pill';pill.innerHTML=`<span>${s.name}</span><span class="suggestion-pill-days">${days===null?'Never tried':days+'d ago'}</span>`;pill.onclick=()=>openExercise(s.type,s.id);sl.appendChild(pill)})}else{sug.style.display='none'}
+  const ra=document.getElementById('recent-activity');
+  if(!data.sessions.length){ra.innerHTML='<div class="empty-state"><div class="empty-state-icon">🏋️</div><div class="empty-state-text">No sessions yet.<br>Go lift something!</div></div>';return}
+  const byDate={};for(const s of data.sessions){(byDate[s.date]=byDate[s.date]||[]).push(s)}
+  ra.innerHTML='';Object.entries(byDate).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5).forEach(([date,sessions])=>{const dl=document.createElement('div');dl.className='activity-date-label';dl.textContent=fmtDate(date);ra.appendChild(dl);sessions.forEach(s=>{const name=getExName(s.exerciseId,s.exerciseType,data);const maxW=Math.max(...s.sets.map(x=>x.weight||0));const row=document.createElement('div');row.className='activity-row';row.innerHTML=`<span>${name}</span><span class="activity-row-right">${s.sets.length} sets${maxW>0?' · '+maxW+'lb max':''}</span>`;ra.appendChild(row)})});
+}
+function renderMachines(){
+  const data=getData();const list=document.getElementById('machines-list');
+  if(!data.machines.length){list.innerHTML='<div class="empty-state"><div class="empty-state-icon">🏗️</div><div class="empty-state-text">No machines yet.<br>Tap Add Machine above.</div></div>';return}
+  const catLabels=CAT_LABELS;const catOrder=CAT_ORDER;
+  const q=(document.getElementById('machine-search')?.value||'').toLowerCase().trim();
+  function makeMachineEl(m){const last=getLastSession(m.id,'machine',data);const sub=last?`Last: ${fmtDate(last.date)} · ${last.sets.length} sets`:'Never logged';const el=document.createElement('div');el.className='exercise-item';el.innerHTML=`${m.number?`<div class="machine-number">#${m.number}</div>`:''}<div class="exercise-item-info"><div class="exercise-item-name">${m.name}</div><div class="exercise-item-sub">${sub}</div></div><button class="machine-edit-btn" onclick="event.stopPropagation();openEditMachine('${m.id}')">✏️</button><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>`;el.onclick=()=>openExercise('machine',m.id);return el}
+  list.innerHTML='';
+  if(q){
+    const results=data.machines.filter(m=>m.name.toLowerCase().includes(q)||(m.number&&m.number.includes(q))||((catLabels[m.category||'other']||'').toLowerCase().includes(q))).sort((a,b)=>Number(a.number||999)-Number(b.number||999));
+    if(!results.length){list.innerHTML=`<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">No machines match<br>"${q}"</div></div>`;return}
+    const label=document.createElement('div');label.className='list-section-header';label.textContent=results.length+' result'+(results.length===1?'':'s');list.appendChild(label);
+    const g=document.createElement('div');g.className='list-group';results.forEach(m=>g.appendChild(makeMachineEl(m)));list.appendChild(g);
+    return;
+  }
+  const cats={};data.machines.forEach(m=>{(cats[m.category||'other']=cats[m.category||'other']||[]).push(m)});
+  Object.values(cats).forEach(arr=>arr.sort((a,b)=>Number(a.number||999)-Number(b.number||999)));
+  catOrder.forEach(cat=>{const machines=cats[cat];if(!machines||!machines.length)return;const h=document.createElement('div');h.className='list-section-header';h.textContent=catLabels[cat]||cat;list.appendChild(h);const g=document.createElement('div');g.className='list-group';machines.forEach(m=>g.appendChild(makeMachineEl(m)));list.appendChild(g)});
+}
+function openAddMachine(){document.getElementById('add-machine-modal-title').textContent='Add Machine';document.getElementById('edit-machine-id').value='';document.getElementById('add-machine-name').value='';document.getElementById('add-machine-num').value='';document.getElementById('add-machine-cat').value='chest';document.getElementById('delete-machine-btn').style.display='none';document.getElementById('modal-add-machine').classList.remove('hidden')}
+function openEditMachine(id){const data=getData();const m=data.machines.find(x=>x.id===id);if(!m)return;document.getElementById('add-machine-modal-title').textContent='Edit Machine';document.getElementById('edit-machine-id').value=id;document.getElementById('add-machine-name').value=m.name;document.getElementById('add-machine-num').value=m.number||'';document.getElementById('add-machine-cat').value=m.category||'other';document.getElementById('delete-machine-btn').style.display='block';document.getElementById('modal-add-machine').classList.remove('hidden')}
+function saveMachine(){const name=document.getElementById('add-machine-name').value.trim();if(!name){showToast('Please enter a name');return}const data=getData();const editId=document.getElementById('edit-machine-id').value;if(editId){const m=data.machines.find(x=>x.id===editId);if(m){m.name=name;m.number=document.getElementById('add-machine-num').value.trim();m.category=document.getElementById('add-machine-cat').value}}else{data.machines.push({id:'machine_'+Date.now(),name,number:document.getElementById('add-machine-num').value.trim(),category:document.getElementById('add-machine-cat').value})}setData(data);closeModal('modal-add-machine');renderMachines();showToast(editId?'Machine updated!':'Machine added!')}
+function deleteMachine(){const editId=document.getElementById('edit-machine-id').value;if(!editId)return;if(!confirm('Delete this machine? Logged sessions stay in history.'))return;const data=getData();data.machines=data.machines.filter(m=>m.id!==editId);setData(data);closeModal('modal-add-machine');renderMachines();showToast('Machine deleted.')}
+function renderFreeWeights(){const data=getData();const list=document.getElementById('freeweights-list');const cats={};FREE_WEIGHTS.forEach(e=>{(cats[e.category]=cats[e.category]||[]).push(e)});const order=['arms','shoulders','chest','back','legs'];const labels={arms:'Arms',shoulders:'Shoulders',chest:'Chest',back:'Back',legs:'Legs'};list.innerHTML='';order.forEach(cat=>{const exercises=cats[cat];if(!exercises)return;const h=document.createElement('div');h.className='list-section-header';h.textContent=labels[cat];list.appendChild(h);const g=document.createElement('div');g.className='list-group';exercises.forEach(e=>{const last=getLastSession(e.id,'freeweight',data);const days=last?daysSince(last.date):null;const stale=days===null||days>=7;const el=document.createElement('div');el.className='exercise-item';el.innerHTML=`<div class="exercise-item-info"><div class="exercise-item-name">${e.name}</div></div><span class="exercise-item-badge${stale?' stale':''}">${days===null?'Never':days+'d ago'}</span><svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left:6px"><polyline points="9 18 15 12 9 6"/></svg>`;el.onclick=()=>openExercise('freeweight',e.id);g.appendChild(el)});list.appendChild(g)})}
+function renderAbs(){const data=getData();const grid=document.getElementById('abs-grid');grid.innerHTML='';ABS_EXERCISES.forEach(e=>{const last=getLastSession(e.id,'abs',data);const days=last?daysSince(last.date):null;let cls='never',txt='Never done';if(days!==null){cls=days<=5?'fresh':days<=12?'stale':'never';txt=days+'d ago'}const qIdx=absQueue.indexOf(e.id);const isQueued=qIdx!==-1;const card=document.createElement('div');card.className='abs-card'+(isQueued?' queued':'');card.innerHTML=(isQueued?`<div class="queue-badge">${qIdx+1}</div>`:'')+`<div class="abs-card-emoji">${e.emoji}</div><div class="abs-card-name">${e.name}</div><div class="abs-card-muscles">${e.muscles.split(',')[0]}</div><span class="abs-recency ${cls}">${txt}</span>`;card.onclick=circuitMode?()=>toggleAbsQueueItem(e.id):()=>openAbsExercise(e.id);grid.appendChild(card)})}
+function openAbsExercise(id){const e=ABS_EXERCISES.find(x=>x.id===id);if(!e)return;currentAbsExercise=e;currentAbsSets=[];currentAbsType=e.defaultType||'reps';document.getElementById('abs-title').textContent=e.name;document.getElementById('abs-subtitle').textContent=e.muscles;document.getElementById('abs-emoji').textContent=e.emoji;document.getElementById('abs-desc').textContent=e.desc;document.getElementById('abs-tips').textContent=e.tips;const data=getData();const last=getLastSession(id,'abs',data);if(last){document.getElementById('abs-prev').style.display='block';document.getElementById('abs-prev-date').textContent=fmtDate(last.date);const ps=document.getElementById('abs-prev-sets');ps.innerHTML='';last.sets.forEach(s=>{const chip=document.createElement('div');chip.className='prev-set-chip';chip.textContent=s.time?s.time+'s':s.reps+' reps';ps.appendChild(chip)})}else{document.getElementById('abs-prev').style.display='none'}setAbsType(currentAbsType);document.getElementById('modal-abs').classList.remove('hidden')}
+function setAbsType(type){currentAbsType=type;document.getElementById('abs-toggle-reps').classList.toggle('active',type==='reps');document.getElementById('abs-toggle-time').classList.toggle('active',type==='time');renderAbsSets()}
+function renderAbsSets(){const c=document.getElementById('abs-sets-container');c.innerHTML='';currentAbsSets.forEach((set,i)=>{const isTime=currentAbsType==='time';const val=isTime?(set.time||''):(set.reps||'');const row=document.createElement('div');row.className='set-row';row.innerHTML=`<span class="set-num">${i+1}</span><div class="set-col"><input type="number" inputmode="numeric" placeholder="${isTime?'seconds':'reps'}" value="${val}" oninput="currentAbsSets[${i}]['${isTime?'time':'reps'}']=Number(this.value)"><div class="set-label">${isTime?'seconds':'reps'}</div></div><button class="set-delete" onclick="currentAbsSets.splice(${i},1);renderAbsSets()">&#8722;</button>`;c.appendChild(row)})}
+function addAbsSet(){currentAbsSets.push({});renderAbsSets()}
+function saveAbsSession(){if(!currentAbsSets.length){showToast('Add at least one set!');return}const data=getData();data.sessions.push({id:'s'+Date.now(),exerciseId:currentAbsExercise.id,exerciseType:'abs',date:TODAY,sets:[...currentAbsSets]});setData(data);closeModal('modal-abs');showToast('Session saved!');renderHome()}
+function openExercise(type,id){if(type==='abs'){openAbsExercise(id);return}const data=getData();let exercise;if(type==='freeweight')exercise=FREE_WEIGHTS.find(e=>e.id===id);else exercise=data.machines.find(e=>e.id===id);if(!exercise)return;currentExercise={...exercise,type};currentExSets=[];document.getElementById('ex-title').textContent=exercise.name;document.getElementById('ex-subtitle').textContent=(type==='machine'&&exercise.number)?'Machine #'+exercise.number:(exercise.category||'');if(exercise.formTip){document.getElementById('ex-form-tip').style.display='block';document.getElementById('ex-form-tip-text').textContent=exercise.formTip}else{document.getElementById('ex-form-tip').style.display='none'}const last=getLastSession(id,type,data);if(last){document.getElementById('ex-prev').style.display='block';document.getElementById('ex-prev-date').textContent=fmtDate(last.date);const ps=document.getElementById('ex-prev-sets');ps.innerHTML='';last.sets.forEach(s=>{const chip=document.createElement('div');chip.className='prev-set-chip';chip.textContent=s.weight?s.weight+'lb x '+s.reps:(s.reps||0)+' reps';ps.appendChild(chip)});if(last.sets.length)currentExSets.push({weight:last.sets[0].weight,reps:last.sets[0].reps})}else{document.getElementById('ex-prev').style.display='none';currentExSets.push({})}const allSessions=data.sessions.filter(s=>s.exerciseId===id&&s.exerciseType===type).sort((a,b)=>a.date.localeCompare(b.date));if(allSessions.length>=2){document.getElementById('ex-chart-section').style.display='block';renderExChart(allSessions)}else{document.getElementById('ex-chart-section').style.display='none'}renderExSets();document.getElementById('modal-exercise').classList.remove('hidden')}
+function renderExChart(sessions){if(exChartInstance){exChartInstance.destroy();exChartInstance=null}const ctx=document.getElementById('ex-chart').getContext('2d');exChartInstance=new Chart(ctx,{type:'line',data:{labels:sessions.map(s=>fmtDate(s.date)),datasets:[{data:sessions.map(s=>Math.max(...s.sets.map(x=>x.weight||0))),borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.08)',tension:.3,fill:true,pointBackgroundColor:'#2563eb',pointRadius:5,pointHoverRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' lb'}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'#e2e8f0'}},y:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'#e2e8f0'},beginAtZero:false}}}})}
+function renderExSets(){const c=document.getElementById('ex-sets-container');c.innerHTML='';currentExSets.forEach((set,i)=>{const row=document.createElement('div');row.className='set-row';row.innerHTML=`<span class="set-num">${i+1}</span><div class="set-col"><input type="number" inputmode="decimal" placeholder="lbs" value="${set.weight||''}" oninput="currentExSets[${i}].weight=Number(this.value)"><div class="set-label">weight</div></div><div class="set-col"><input type="number" inputmode="numeric" placeholder="reps" value="${set.reps||''}" oninput="currentExSets[${i}].reps=Number(this.value)"><div class="set-label">reps</div></div><button class="set-delete" onclick="currentExSets.splice(${i},1);renderExSets()">&#8722;</button>`;c.appendChild(row)})}
+function addExSet(){const last=currentExSets[currentExSets.length-1];currentExSets.push(last?{weight:last.weight,reps:last.reps}:{});renderExSets()}
+function saveExSession(){if(!currentExSets.length){showToast('Add at least one set!');return}const data=getData();data.sessions.push({id:'s'+Date.now(),exerciseId:currentExercise.id,exerciseType:currentExercise.type,date:TODAY,sets:[...currentExSets]});setData(data);closeModal('modal-exercise');showToast('Session saved!');renderHome()}
+function renderSettings(){const lastExport=localStorage.getItem('gymlog_export');document.getElementById('backup-note').textContent=lastExport?'Last backup: '+new Date(lastExport).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'No backup yet - export your data so you never lose it!'}
+function exportData(){const data=getData();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='gymlog-backup-'+TODAY+'.json';a.click();URL.revokeObjectURL(url);localStorage.setItem('gymlog_export',new Date().toISOString());renderSettings();showToast('Backup downloaded!')}
+function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(!Array.isArray(d.sessions)||!Array.isArray(d.machines))throw new Error();if(!confirm('Import '+d.sessions.length+' sessions and '+d.machines.length+' machines?\nThis will replace all current data.'))return;setData(d);showToast('Data restored!');renderSettings()}catch{alert('Could not read this file.')}};reader.readAsText(file);e.target.value=''}
+function resetData(){if(!confirm('Delete all session history? Machines will be kept.'))return;const data=getData();data.sessions=[];setData(data);showToast('Sessions cleared.');renderHome()}
+function closeModal(id){document.getElementById(id).classList.add('hidden')}
+document.querySelectorAll('.modal-overlay').forEach(el=>{el.addEventListener('click',ev=>{if(ev.target===el){if(el.id==='modal-circuit')closeCircuit();else el.classList.add('hidden')}})});
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
+initPresets();checkSafariBanner();renderHome();
+</script>
+</body>
+</html>
